@@ -1,0 +1,956 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LocalIoTCloud VES — Multi-Protocol Simulation Runtime Dashboard</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #273449;
+      --border: #334155;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --green: #22c55e;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+    }
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    header h1 { margin: 0; font-size: 1.15rem; }
+    .nav-links a {
+      color: var(--accent);
+      text-decoration: none;
+      margin-left: 16px;
+      font-size: 0.9rem;
+    }
+    main {
+      max-width: 1280px;
+      margin: 20px auto;
+      padding: 0 18px 40px;
+      display: grid;
+      gap: 18px;
+    }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    @media (max-width: 900px) {
+      .grid-2, .grid-4 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 1rem;
+      color: #f8fafc;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .sensor-card {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px;
+    }
+    .sensor-code { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; }
+    .sensor-val { font-size: 1.65rem; font-weight: 700; margin: 6px 0 2px; color: #ffffff; }
+    .sensor-meta { font-size: 0.78rem; color: var(--muted); }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 10px; }
+    label { font-size: 0.82rem; color: var(--muted); display: block; margin-bottom: 4px; }
+    input, select {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 10px;
+      font-size: 0.9rem;
+    }
+    button {
+      background: var(--accent);
+      color: #082f49;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 13px;
+      font-weight: 600;
+      font-size: 0.86rem;
+      cursor: pointer;
+    }
+    button:hover:not(:disabled) { opacity: 0.9; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+    button.secondary { background: var(--panel-alt); color: var(--text); border: 1px solid var(--border); }
+    button.green { background: var(--green); color: #052e16; }
+    button.amber { background: var(--amber); color: #451a03; }
+    button.red { background: var(--red); color: #450a0a; }
+    .badge {
+      display: inline-block;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+    }
+    .b-green { background: rgba(34,197,94,0.18); color: #86efac; border-color: rgba(34,197,94,0.45); }
+    .b-amber { background: rgba(245,158,11,0.18); color: #fde68a; border-color: rgba(245,158,11,0.45); }
+    .b-red { background: rgba(239,68,68,0.18); color: #fca5a5; border-color: rgba(239,68,68,0.45); }
+    .b-blue { background: rgba(56,189,248,0.18); color: #bae6fd; border-color: rgba(56,189,248,0.45); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-weight: 600; }
+    .status-msg { font-size: 0.85rem; color: var(--accent); min-height: 1.2em; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.82rem; }
+    .proto-panel { background: var(--panel-alt); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-top: 10px; }
+    .hidden { display: none !important; }
+    .warn-box { background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4); color: #fde68a; border-radius: 8px; padding: 8px 12px; font-size: 0.84rem; margin-bottom: 10px; }
+    .danger-box { background: rgba(239,68,68,0.14); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; border-radius: 8px; padding: 10px 12px; font-size: 0.84rem; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(2,6,23,0.75); display: flex; align-items: center; justify-content: center; z-index: 1000; padding: 16px; }
+    .modal-card { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; width: 100%; max-width: 440px; box-shadow: 0 20px 45px rgba(0,0,0,0.45); }
+    .modal-card h3 { margin: 0 0 8px; font-size: 1.05rem; color: #f8fafc; }
+    .field-stack { margin-bottom: 12px; }
+    .field-stack input, .field-stack select { width: 100%; }
+  </style>
+</head>
+<body>
+  <header>
+    <div>
+      <h1>LocalIoTCloud Virtual Edge Simulator (VES) — Phase 4 Multi-Protocol Runtime</h1>
+    </div>
+    <div class="nav-links">
+      <a href="/docs" target="_blank">Swagger API Docs</a>
+      <a href="/api/v1/protocols" target="_blank">Adapter Registry</a>
+      <a href="/health" target="_blank">Health</a>
+    </div>
+  </header>
+
+  <main>
+    <div class="card">
+      <h2>1. Cloud Connection &amp; Device Selection</h2>
+      <div class="row">
+        <div>
+          <label for="cloudConnSelect">Saved Cloud Connection</label>
+          <select id="cloudConnSelect" onchange="renderCloudConnectionStatus()"></select>
+        </div>
+        <div>
+          <label for="loadDeviceId">Optional Cloud Device UUID Filter</label>
+          <input id="loadDeviceId" type="text" placeholder="ec27ba29-67a7-410a-b2c5-5357801a048b" style="width: 310px;" />
+        </div>
+        <div style="align-self: flex-end; display: flex; gap: 8px; flex-wrap: wrap;">
+          <button onclick="loadCloudDevices()">Load Cloud Devices</button>
+          <button id="btnReauth" class="amber" onclick="openReauthModal()">Reauthenticate</button>
+        </div>
+        <div style="margin-left: auto;">
+          <label for="deviceSelect">Active Virtual Device</label>
+          <select id="deviceSelect" onchange="refreshSelected()" style="min-width: 280px;"></select>
+        </div>
+      </div>
+      <div id="cloudConnStatusRow" class="row"></div>
+      <div id="cloudAuthNotice" class="danger-box hidden"></div>
+      <div id="bannerMsg" class="status-msg"></div>
+    </div>
+
+    <div class="card">
+      <h2>2. Adapter Readiness, Live State &amp; Controls</h2>
+      <div class="row" id="badgesRow">
+        <span class="badge">No device selected</span>
+      </div>
+      <div id="readinessNotice" class="warn-box hidden"></div>
+      <div class="row">
+        <button id="btnStart" class="green" onclick="controlDevice('start')">Start</button>
+        <button id="btnPause" class="amber" onclick="controlDevice('pause')">Pause</button>
+        <button id="btnResume" class="green" onclick="controlDevice('resume')">Resume</button>
+        <button id="btnRestart" class="secondary" onclick="controlDevice('restart')">Restart</button>
+        <button id="btnStop" class="red" onclick="controlDevice('stop')">Stop</button>
+        <button id="btnFaultOn" class="red" onclick="injectFault(true)">Inject Thermal Fault</button>
+        <button id="btnFaultOff" class="secondary" onclick="injectFault(false)">Clear Fault</button>
+      </div>
+      <div class="grid-4" id="sensorGrid"></div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h2>3. Dynamic Protocol &amp; Simulation Configuration</h2>
+        <div class="row">
+          <div>
+            <label for="protocolSelect">Northbound Protocol</label>
+            <select id="protocolSelect" onchange="toggleProtocolFields()">
+              <option value="MQTT">MQTT (TLS + QoS 1)</option>
+              <option value="HTTP">HTTP (HTTPS X-Device-Key)</option>
+              <option value="WEBSOCKET">WEBSOCKET (WSS Device Stream)</option>
+              <option value="COAP">COAP (CoAP/CoAPS)</option>
+            </select>
+          </div>
+          <div>
+            <label for="samplingInput">Sampling Interval (sec)</label>
+            <input id="samplingInput" type="number" min="1" max="3600" step="1" value="5" style="width: 110px;" />
+          </div>
+          <div>
+            <label for="seedInput">Seed</label>
+            <input id="seedInput" type="number" placeholder="auto" style="width: 100px;" />
+          </div>
+          <div>
+            <label for="outboxLimitInput">Outbox Max</label>
+            <input id="outboxLimitInput" type="number" min="1" max="100000" value="1000" style="width: 100px;" />
+          </div>
+        </div>
+
+        <div id="panelMQTT" class="proto-panel">
+          <div class="row">
+            <div>
+              <label for="mqttHostInput">MQTT Broker Host</label>
+              <input id="mqttHostInput" type="text" placeholder="150.50.170.2" style="width: 180px;" />
+            </div>
+            <div>
+              <label for="mqttPortInput">MQTT Port</label>
+              <input id="mqttPortInput" type="number" value="8883" style="width: 90px;" />
+            </div>
+          </div>
+        </div>
+
+        <div id="panelHTTP" class="proto-panel hidden">
+          <div class="row">
+            <div>
+              <label for="httpBaseUrlInput">HTTPS Base URL</label>
+              <input id="httpBaseUrlInput" type="text" placeholder="https://150.50.170.2:443" style="width: 260px;" />
+            </div>
+          </div>
+        </div>
+
+        <div id="panelWEBSOCKET" class="proto-panel hidden">
+          <div class="row">
+            <div>
+              <label for="wsAuthModeInput">WS Auth Mode</label>
+              <select id="wsAuthModeInput">
+                <option value="ticket">ticket (Recommended HTTPS ws-ticket)</option>
+                <option value="api_key_header">api_key_header (X-Device-Key)</option>
+              </select>
+            </div>
+            <div>
+              <label for="wsUrlInput">WebSocket URL (or leave blank to derive)</label>
+              <input id="wsUrlInput" type="text" placeholder="wss://150.50.170.2/api/v1/telemetry/ws/devices/{id}" style="width: 280px;" />
+            </div>
+            <div>
+              <label for="wsPathInput">WS Path</label>
+              <input id="wsPathInput" type="text" placeholder="/api/v1/telemetry/ws/devices/{id}" style="width: 230px;" />
+            </div>
+          </div>
+        </div>
+
+        <div id="panelCOAP" class="proto-panel hidden">
+          <div class="row">
+            <div>
+              <label for="coapAuthModeInput">CoAP Session Mode</label>
+              <select id="coapAuthModeInput">
+                <option value="session_aead">session_aead (AES-256-GCM)</option>
+                <option value="session_hmac">session_hmac (HMAC-SHA256)</option>
+              </select>
+            </div>
+            <div>
+              <label for="coapHostInput">CoAP Host</label>
+              <input id="coapHostInput" type="text" placeholder="150.50.170.2" style="width: 150px;" />
+            </div>
+            <div>
+              <label for="coapPortInput">Port</label>
+              <input id="coapPortInput" type="number" value="5683" style="width: 85px;" />
+            </div>
+            <div>
+              <label for="coapPathInput">Resource URI</label>
+              <input id="coapPathInput" type="text" value="/telemetry" style="width: 150px;" />
+            </div>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top: 12px;">
+          <button onclick="saveConfig()">Save Protocol &amp; Runtime Config</button>
+        </div>
+
+        <div class="row" style="margin-top: 14px; border-top: 1px solid var(--border); padding-top: 12px;">
+          <div>
+            <label for="mqttPassInput">MQTT Device Password</label>
+            <input id="mqttPassInput" type="password" placeholder="Enter MQTT password" style="width: 190px;" />
+          </div>
+          <div>
+            <label for="apiKeyInput">Device API Key (HTTP/WS/CoAPS)</label>
+            <input id="apiKeyInput" type="password" placeholder="Enter X-Device-Key" style="width: 210px;" />
+          </div>
+          <div style="align-self: flex-end;">
+            <button class="secondary" onclick="saveCredentials()">Store Credentials</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>4. Protocol Adapter Registry, Retransmissions &amp; Outbox</h2>
+        <div id="outboxStats" class="mono">Select a device to inspect metrics.</div>
+        <h3 style="font-size:0.9rem; margin: 14px 0 8px; color: var(--muted);">Northbound Adapter Readiness</h3>
+        <table>
+          <thead>
+            <tr>
+              <th>Protocol</th>
+              <th>Implemented</th>
+              <th>Operational</th>
+              <th>Status / Notes</th>
+            </tr>
+          </thead>
+          <tbody id="protocolTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>5. Modbus TCP Industrial Simulation (Southbound Read-Only FC03 / FC04)</h2>
+      <div class="row" id="modbusBadgesRow">
+        <span class="badge">Modbus not configured for selected device</span>
+      </div>
+      <div class="row">
+        <div>
+          <label for="mbHostInput">Modbus Host</label>
+          <input id="mbHostInput" type="text" value="127.0.0.1" style="width: 150px;" />
+        </div>
+        <div>
+          <label for="mbPortInput">Port</label>
+          <input id="mbPortInput" type="number" value="1502" style="width: 90px;" />
+        </div>
+        <div>
+          <label for="mbUnitInput">Unit ID</label>
+          <input id="mbUnitInput" type="number" min="0" max="247" value="1" style="width: 80px;" />
+        </div>
+        <div>
+          <label for="mbPollInput">Poll Interval (sec)</label>
+          <input id="mbPollInput" type="number" min="1" max="3600" value="5" style="width: 110px;" />
+        </div>
+        <div>
+          <label for="mbTimeoutInput">Timeout (sec)</label>
+          <input id="mbTimeoutInput" type="number" min="0.5" max="30" step="0.5" value="3" style="width: 95px;" />
+        </div>
+        <div>
+          <label for="mbServerEnabled">Virtual Modbus Server</label>
+          <select id="mbServerEnabled">
+            <option value="true">Enabled (In-Process)</option>
+            <option value="false">Disabled (External Slave)</option>
+          </select>
+        </div>
+        <div style="align-self: flex-end; display: flex; gap: 8px; flex-wrap: wrap;">
+          <button onclick="saveModbusConfig()">Save / Enable Modbus</button>
+          <button class="secondary" onclick="pollModbusOnce()">Poll Now (FC03/FC04)</button>
+          <button class="secondary" onclick="syncModbusProfile()">Sync Profile from PC1 (X-Device-Key)</button>
+        </div>
+      </div>
+      <div id="modbusMetrics" class="mono" style="margin-bottom: 10px;"></div>
+      <table>
+        <thead>
+          <tr>
+            <th>Sensor</th>
+            <th>FC</th>
+            <th>Address</th>
+            <th>Count</th>
+            <th>Type</th>
+            <th>Scale</th>
+            <th>Raw Registers</th>
+            <th>Decoded Value</th>
+            <th>Error</th>
+          </tr>
+        </thead>
+        <tbody id="modbusRegTableBody"></tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>6. Command History &amp; Deduplication Audit</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Command ID</th>
+            <th>Command</th>
+            <th>Status</th>
+            <th>Parameters</th>
+            <th>Response</th>
+            <th>Time</th>
+          </tr>
+        </thead>
+        <tbody id="cmdTableBody"></tbody>
+      </table>
+    </div>
+  </main>
+
+  <div id="reauthModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="reauthTitle">
+    <div class="modal-card">
+      <h3 id="reauthTitle">Reauthenticate Cloud Connection</h3>
+      <div id="reauthConnLabel" class="sensor-meta" style="margin-bottom: 12px;"></div>
+      <div id="reauthError" class="warn-box hidden"></div>
+      <form id="reauthForm" onsubmit="submitReauth(event)" autocomplete="off">
+        <div class="field-stack">
+          <label for="reauthMode">Authentication Method</label>
+          <select id="reauthMode" onchange="toggleReauthMode()">
+            <option value="password">Operator Email / Username &amp; Password</option>
+            <option value="token">Bearer Token / API Key</option>
+          </select>
+        </div>
+        <div class="field-stack">
+          <label for="reauthUsername">Operator Email / Username</label>
+          <input id="reauthUsername" type="text" autocomplete="username" placeholder="admin@localiot.com" />
+        </div>
+        <div id="reauthPasswordGroup" class="field-stack">
+          <label for="reauthPassword">Password</label>
+          <input id="reauthPassword" type="password" autocomplete="current-password" placeholder="Enter operator password" />
+        </div>
+        <div id="reauthTokenGroup" class="hidden">
+          <div class="field-stack">
+            <label for="reauthToken">Access / Bearer Token</label>
+            <input id="reauthToken" type="password" autocomplete="off" placeholder="Paste operator bearer token" />
+          </div>
+          <div class="field-stack">
+            <label for="reauthRefreshToken">Refresh Token (optional)</label>
+            <input id="reauthRefreshToken" type="password" autocomplete="off" placeholder="Optional refresh token" />
+          </div>
+        </div>
+        <div class="row" style="justify-content: flex-end; margin-bottom: 0; margin-top: 14px;">
+          <button type="button" class="secondary" onclick="closeReauthModal()">Cancel</button>
+          <button type="submit" id="reauthSubmitBtn" class="green">Sign In &amp; Save Session</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let cloudConnections = [];
+    let instances = [];
+    let protocolCatalog = [];
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function badgeClass(val) {
+      if (["RUNNING", "CONNECTED", "PRINTING", "EXECUTED", "VERIFIED", "ACCEPTED"].includes(val)) return "badge b-green";
+      if (["PAUSED", "WARMUP", "COOLING", "OFFLINE_BUFFERING", "CONNECTING", "ACKNOWLEDGED", "BUFFERED"].includes(val)) return "badge b-amber";
+      if (["FAULT", "ERROR", "AUTH_REQUIRED", "AUTH_FAILED", "FAILED", "EXPIRED"].includes(val)) return "badge b-red";
+      return "badge b-blue";
+    }
+
+    function setBanner(msg) {
+      document.getElementById("bannerMsg").textContent = msg;
+    }
+
+    function toggleProtocolFields() {
+      const proto = document.getElementById("protocolSelect").value;
+      for (const name of ["MQTT", "HTTP", "WEBSOCKET", "COAP"]) {
+        document.getElementById("panel" + name).classList.toggle("hidden", proto !== name);
+      }
+    }
+
+    async function api(url, opts = {}) {
+      const res = await fetch(url, {
+        headers: { "Content-Type": "application/json" },
+        ...opts,
+      });
+      const text = await res.text();
+      let data = {};
+      try { data = text ? JSON.parse(text) : {}; } catch { data = { raw: text }; }
+      if (!res.ok) {
+        const err = new Error(data.detail || res.statusText);
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    function getSelectedConnection() {
+      const connId = document.getElementById("cloudConnSelect").value;
+      return cloudConnections.find(c => c.id === connId) || null;
+    }
+
+    function renderCloudConnectionStatus() {
+      const row = document.getElementById("cloudConnStatusRow");
+      const notice = document.getElementById("cloudAuthNotice");
+      const conn = getSelectedConnection();
+      if (!conn) {
+        row.innerHTML = '<span class="badge">No cloud connection selected</span>';
+        notice.classList.add("hidden");
+        return;
+      }
+      row.innerHTML = `
+        <span class="${badgeClass(conn.connection_state)}">Cloud Session: ${escapeHtml(conn.connection_state)}</span>
+        <span class="badge">Auth Mode: ${escapeHtml(conn.auth_mode)}</span>
+        <span class="badge">Operator: ${escapeHtml(conn.username || "n/a")}</span>
+        <span class="badge ${conn.has_secret ? "b-green" : "b-amber"}">Session Token: ${conn.has_secret ? "Stored" : "Missing"}</span>
+      `;
+      if (conn.connection_state === "AUTH_REQUIRED" || conn.connection_state === "AUTH_FAILED") {
+        notice.classList.remove("hidden");
+        const reason = conn.last_error || "Operator cloud session expired or was rejected. Device runtimes continue operating with device credentials.";
+        notice.innerHTML = `
+          <div><strong>Cloud Reauthentication Required:</strong> ${escapeHtml(reason)}</div>
+          <button type="button" class="amber" onclick="openReauthModal()">Reauthenticate Now</button>
+        `;
+      } else {
+        notice.classList.add("hidden");
+        notice.innerHTML = "";
+      }
+    }
+
+    function toggleReauthMode() {
+      const mode = document.getElementById("reauthMode").value;
+      document.getElementById("reauthPasswordGroup").classList.toggle("hidden", mode !== "password");
+      document.getElementById("reauthTokenGroup").classList.toggle("hidden", mode !== "token");
+    }
+
+    function clearReauthSecrets() {
+      document.getElementById("reauthPassword").value = "";
+      document.getElementById("reauthToken").value = "";
+      document.getElementById("reauthRefreshToken").value = "";
+    }
+
+    function openReauthModal(initialError = "") {
+      const conn = getSelectedConnection();
+      if (!conn) return setBanner("Create or select a cloud connection first.");
+      document.getElementById("reauthConnLabel").textContent = `${conn.name} (${conn.base_url})`;
+      document.getElementById("reauthUsername").value = conn.username || "";
+      document.getElementById("reauthMode").value = "password";
+      toggleReauthMode();
+      clearReauthSecrets();
+      const errBox = document.getElementById("reauthError");
+      if (initialError) {
+        errBox.textContent = initialError;
+        errBox.classList.remove("hidden");
+      } else {
+        errBox.textContent = "";
+        errBox.classList.add("hidden");
+      }
+      document.getElementById("reauthModal").classList.remove("hidden");
+      setTimeout(() => {
+        const target = conn.username ? "reauthPassword" : "reauthUsername";
+        document.getElementById(target).focus();
+      }, 20);
+    }
+
+    function closeReauthModal() {
+      clearReauthSecrets();
+      document.getElementById("reauthModal").classList.add("hidden");
+    }
+
+    async function submitReauth(event) {
+      event.preventDefault();
+      const conn = getSelectedConnection();
+      if (!conn) return;
+      const mode = document.getElementById("reauthMode").value;
+      const username = document.getElementById("reauthUsername").value.trim();
+      const password = document.getElementById("reauthPassword").value;
+      const token = document.getElementById("reauthToken").value.trim();
+      const refreshToken = document.getElementById("reauthRefreshToken").value.trim();
+      const errBox = document.getElementById("reauthError");
+      const btn = document.getElementById("reauthSubmitBtn");
+
+      const body = {};
+      if (username) {
+        body.email = username;
+        body.username = username;
+      }
+      if (mode === "password") {
+        if (!username || !password) {
+          errBox.textContent = "Enter both operator email/username and password.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+        body.password = password;
+      } else {
+        if (!token) {
+          errBox.textContent = "Enter an operator bearer token or API key.";
+          errBox.classList.remove("hidden");
+          return;
+        }
+        body.token = token;
+        if (refreshToken) body.refresh_token = refreshToken;
+      }
+
+      btn.disabled = true;
+      errBox.classList.add("hidden");
+      try {
+        const result = await api(`/api/v1/cloud-connections/${conn.id}/authenticate`, {
+          method: "POST",
+          body: JSON.stringify(body),
+        });
+        clearReauthSecrets();
+        if (!result.authenticated) {
+          errBox.textContent = result.detail || "Authentication failed.";
+          errBox.classList.remove("hidden");
+          await loadConnectionsAndInstances();
+          return;
+        }
+        closeReauthModal();
+        setBanner(`Reauthenticated as ${result.username || username || "operator"} (${result.connection_state}).`);
+        await loadConnectionsAndInstances();
+      } catch (err) {
+        clearReauthSecrets();
+        errBox.textContent = err.message || "Authentication failed.";
+        errBox.classList.remove("hidden");
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    async function loadConnectionsAndInstances() {
+      try {
+        const [conns, insts, protos] = await Promise.all([
+          api("/api/v1/cloud-connections/"),
+          api("/api/v1/runtime/instances"),
+          api("/api/v1/protocols"),
+        ]);
+        cloudConnections = conns;
+        protocolCatalog = protos;
+        renderProtocolTable(protos);
+
+        const connSel = document.getElementById("cloudConnSelect");
+        const prevConn = connSel.value;
+        connSel.innerHTML = conns.length
+          ? conns.map(c => `<option value="${escapeHtml(c.id)}">${escapeHtml(c.name)} (${escapeHtml(c.base_url)}) [${escapeHtml(c.connection_state)}]</option>`).join("")
+          : '<option value="">No saved cloud connections</option>';
+        if (prevConn && conns.some(c => c.id === prevConn)) connSel.value = prevConn;
+        renderCloudConnectionStatus();
+
+        instances = insts;
+        const devSel = document.getElementById("deviceSelect");
+        const prevDev = devSel.value;
+        devSel.innerHTML = insts.length
+          ? insts.map(d => `<option value="${escapeHtml(d.device_id)}">${escapeHtml(d.name)} [${escapeHtml(d.northbound_protocol)}] (${escapeHtml(d.cloud_device_id || d.device_id)})</option>`).join("")
+          : '<option value="">No virtual devices registered</option>';
+        if (prevDev && insts.some(d => d.device_id === prevDev)) devSel.value = prevDev;
+
+        await refreshSelected();
+      } catch (err) {
+        setBanner("Refresh error: " + err.message);
+      }
+    }
+
+    function renderProtocolTable(protos) {
+      const relevant = protos.filter(p => ["MQTT", "HTTP", "WEBSOCKET", "COAP", "MODBUS", "OPC_UA"].includes(p.protocol));
+      document.getElementById("protocolTableBody").innerHTML = relevant.map(p => `
+        <tr>
+          <td><strong>${p.protocol}</strong></td>
+          <td><span class="badge ${p.implemented ? "b-blue" : ""}">${p.implemented ? "Yes" : "No"}</span></td>
+          <td><span class="badge ${p.operational ? "b-green" : "b-amber"}">${p.operational ? "Operational" : "Not Verified"}</span></td>
+          <td style="font-size:0.8rem;color:var(--muted)">${p.readiness_message || (p.implemented ? "Implemented" : "Unimplemented")}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function loadCloudDevices() {
+      const connId = document.getElementById("cloudConnSelect").value;
+      if (!connId) return setBanner("Create a cloud connection first.");
+      const devFilter = document.getElementById("loadDeviceId").value.trim() || null;
+      try {
+        const res = await api(`/api/v1/runtime/cloud-connections/${connId}/load-devices`, {
+          method: "POST",
+          body: JSON.stringify({ device_id: devFilter, sync_capabilities: false }),
+        });
+        const baseMsg = res.message || `Loaded ${res.devices_loaded} device(s), ${res.sensors_loaded} sensor(s).`;
+        setBanner(baseMsg + (res.warnings.length ? " Warnings: " + res.warnings.join("; ") : ""));
+        await loadConnectionsAndInstances();
+      } catch (err) {
+        setBanner("Discovery failed: " + err.message);
+        await loadConnectionsAndInstances();
+        if (err.status === 401) {
+          openReauthModal(err.message);
+        }
+      }
+    }
+
+    async function refreshSelected() {
+      const devId = document.getElementById("deviceSelect").value;
+      if (!devId) return;
+      try {
+        const [health, telem, cmds] = await Promise.all([
+          api(`/api/v1/runtime/devices/${devId}/health`),
+          api(`/api/v1/runtime/devices/${devId}/telemetry?limit=20`),
+          api(`/api/v1/runtime/devices/${devId}/commands?limit=15`),
+        ]);
+        const inst = instances.find(i => i.device_id === devId);
+        if (inst && !["protocolSelect", "samplingInput", "mqttHostInput", "httpBaseUrlInput", "wsUrlInput", "coapHostInput"].includes(document.activeElement.id)) {
+          document.getElementById("protocolSelect").value = inst.northbound_protocol;
+          toggleProtocolFields();
+          document.getElementById("samplingInput").value = inst.sampling_interval_sec;
+          document.getElementById("outboxLimitInput").value = inst.outbox.outbox_max_size;
+          if (inst.seed !== null) document.getElementById("seedInput").value = inst.seed;
+          const pc = inst.protocol_config || {};
+          if (pc.mqtt) {
+            if (pc.mqtt.broker_host) document.getElementById("mqttHostInput").value = pc.mqtt.broker_host;
+            if (pc.mqtt.broker_port) document.getElementById("mqttPortInput").value = pc.mqtt.broker_port;
+          }
+          if (pc.http && pc.http.base_url) document.getElementById("httpBaseUrlInput").value = pc.http.base_url;
+          if (pc.websocket) {
+            if (pc.websocket.ws_auth_mode) document.getElementById("wsAuthModeInput").value = pc.websocket.ws_auth_mode;
+            if (pc.websocket.ws_url) document.getElementById("wsUrlInput").value = pc.websocket.ws_url;
+            if (pc.websocket.ws_path) document.getElementById("wsPathInput").value = pc.websocket.ws_path;
+          }
+          if (pc.coap) {
+            if (pc.coap.coap_auth_mode) document.getElementById("coapAuthModeInput").value = pc.coap.coap_auth_mode;
+            if (pc.coap.coap_host) document.getElementById("coapHostInput").value = pc.coap.coap_host;
+            if (pc.coap.coap_port) document.getElementById("coapPortInput").value = pc.coap.coap_port;
+            if (pc.coap.coap_path) document.getElementById("coapPathInput").value = pc.coap.coap_path;
+          }
+        }
+
+        document.getElementById("badgesRow").innerHTML = `
+          <span class="badge b-blue">Northbound: ${health.northbound_protocol}</span>
+          ${health.southbound_protocol ? `<span class="badge b-blue">Southbound: ${health.southbound_protocol}</span>` : ""}
+          <span class="${badgeClass(health.runtime_status)}">Runtime: ${health.runtime_status}</span>
+          <span class="${badgeClass(health.operating_state)}">Operating: ${health.operating_state}</span>
+          <span class="${badgeClass(health.connection_state)}">Transport (${health.northbound_protocol}): ${health.connection_state}</span>
+          ${health.operator_auth_state ? `<span class="${badgeClass(health.operator_auth_state)}">Operator Auth: ${health.operator_auth_state}</span>` : ""}
+          ${health.machine_connection_state ? `<span class="${badgeClass(health.machine_connection_state)}">Machine: ${health.machine_connection_state}</span>` : ""}
+          ${health.virtual_server_state ? `<span class="badge ${health.virtual_server_state === "RUNNING" ? "b-green" : "b-amber"}">Virtual Server: ${health.virtual_server_state}</span>` : ""}
+          ${health.modbus_acquisition_health ? `<span class="badge ${health.modbus_acquisition_health === "HEALTHY" ? "b-green" : (health.modbus_acquisition_health === "FAILING" ? "b-red" : "b-amber")}">Acquisition: ${health.modbus_acquisition_health}</span>` : ""}
+          <span class="badge ${health.adapter_operational ? "b-green" : "b-amber"}">Operational: ${health.adapter_operational}</span>
+          <span class="badge">MQTT Key: ${health.has_mqtt_password ? "Stored" : "Missing"}</span>
+          <span class="badge">API Key: ${health.has_device_api_key ? "Stored" : "Missing"}</span>
+          <span class="badge">Task Active: ${health.task_active}</span>
+        `;
+
+        const notice = document.getElementById("readinessNotice");
+        if (!health.adapter_implemented || !health.adapter_operational) {
+          notice.classList.remove("hidden");
+          notice.textContent = `Adapter readiness (${health.northbound_protocol}): ${health.readiness_message}`;
+        } else {
+          notice.classList.add("hidden");
+        }
+        document.getElementById("btnStart").disabled = !health.adapter_implemented;
+
+        document.getElementById("sensorGrid").innerHTML = telem.sensors.map(s => `
+          <div class="sensor-card">
+            <div class="sensor-code">${s.sensor_code}</div>
+            <div class="sensor-val">${s.last_value !== null ? s.last_value : "--"} <span style="font-size:0.95rem;color:var(--muted)">${s.unit}</span></div>
+            <div class="sensor-meta">${s.name}</div>
+            <div class="sensor-meta">${s.last_sampled_at ? new Date(s.last_sampled_at).toLocaleTimeString() : "Not sampled yet"}</div>
+          </div>
+        `).join("");
+
+        const o = health.outbox;
+        document.getElementById("outboxStats").innerHTML = `
+          <div>Queue Depth (pending): <strong>${o.queue_depth}</strong> / ${o.outbox_max_size} | Last Ack: <strong>${health.last_ack_state || "n/a"}</strong> | Persisted: <strong>${health.downstream_persisted}</strong></div>
+          <div>Generated: <strong>${o.generated_count}</strong> | Accepted/Published: <strong>${o.published_count}</strong> | Stream ID: <span class="mono">${health.last_stream_id || "n/a"}</span></div>
+          <div>Failures: <strong>${o.failed_count}</strong> | Dropped: <strong>${o.dropped_count}</strong> | Dead-letter: <strong>${o.dead_letter_count}</strong> | Quarantined: <strong>${o.quarantined_count || 0}</strong></div>
+          <div>TX: <strong>${health.tx_count}</strong> | RX: <strong>${health.rx_count}</strong> | Retransmissions: <strong>${health.retransmission_count}</strong> | Backoff: <strong>${health.backoff_attempt}</strong></div>
+          <div>Last Sample: ${health.last_sample_at || "n/a"}</div>
+          <div>Last Heartbeat: ${health.last_heartbeat_at || "n/a"}</div>
+          <div style="color:#fca5a5">${health.last_error || health.last_adapter_error || ""}</div>
+        `;
+
+        document.getElementById("cmdTableBody").innerHTML = cmds.map(c => `
+          <tr>
+            <td class="mono">${c.command_id.slice(0, 8)}...</td>
+            <td><strong>${c.command_name}</strong></td>
+            <td><span class="${badgeClass(c.status)}">${c.status}</span></td>
+            <td class="mono">${JSON.stringify(c.payload_json)}</td>
+            <td>${c.error_message || (c.response_json && c.response_json.message) || ""}</td>
+            <td>${new Date(c.created_at).toLocaleTimeString()}</td>
+          </tr>
+        `).join("");
+
+        renderModbusPanel(inst ? inst.modbus_profile : null, health);
+      } catch (err) {
+        setBanner("Inspect error: " + err.message);
+      }
+    }
+
+    function renderModbusPanel(mb, health) {
+      const badges = document.getElementById("modbusBadgesRow");
+      const metricsEl = document.getElementById("modbusMetrics");
+      const tbody = document.getElementById("modbusRegTableBody");
+      if (!mb) {
+        badges.innerHTML = `<span class="badge">No Modbus TCP profile attached (click Save / Enable Modbus to configure)</span>`;
+        metricsEl.textContent = "";
+        tbody.innerHTML = "";
+        return;
+      }
+      if (!["mbHostInput", "mbPortInput", "mbUnitInput", "mbPollInput", "mbTimeoutInput", "mbServerEnabled"].includes(document.activeElement.id)) {
+        document.getElementById("mbHostInput").value = mb.host;
+        document.getElementById("mbPortInput").value = mb.port;
+        document.getElementById("mbUnitInput").value = mb.unit_id;
+        document.getElementById("mbPollInput").value = mb.poll_interval_sec;
+        document.getElementById("mbTimeoutInput").value = mb.timeout_sec;
+        document.getElementById("mbServerEnabled").value = String(mb.server_enabled);
+      }
+      badges.innerHTML = `
+        <span class="${badgeClass(mb.machine_connection_state)}">Machine State: ${mb.machine_connection_state}</span>
+        <span class="badge ${mb.virtual_server_state === "RUNNING" ? "b-green" : "b-amber"}">Virtual Server: ${escapeHtml(mb.virtual_server_state)}</span>
+        <span class="badge ${mb.modbus_acquisition_health === "HEALTHY" ? "b-green" : (mb.modbus_acquisition_health === "FAILING" ? "b-red" : "b-amber")}">Acquisition Health: ${escapeHtml(mb.modbus_acquisition_health)}</span>
+        <span class="${badgeClass(health.connection_state)}">Transport State: ${health.connection_state}</span>
+        <span class="badge">Config: ${escapeHtml(mb.config_source)} (${escapeHtml(mb.sync_status)})</span>
+        <span class="badge">Read-Only: ${mb.read_only ? "FC03/FC04 Only" : "No"}</span>
+        <span class="badge ${health.southbound_operational ? "b-green" : "b-amber"}">Modbus Operational: ${health.southbound_operational}</span>
+      `;
+      metricsEl.innerHTML = `Reads: <strong>${mb.read_count}</strong> | Errors: <strong>${mb.error_count}</strong> | Reconnects: <strong>${mb.reconnect_count}</strong> | Latency: <strong>${mb.last_latency_ms !== null ? mb.last_latency_ms + " ms" : "n/a"}</strong> | Last Diag: <strong>${escapeHtml(mb.last_diagnostic_status || "n/a")}</strong> (${mb.last_diagnostic_read_at || "n/a"}) | Last Synced: <strong>${mb.last_synced_at || "n/a"}</strong> <span style="color:#fca5a5">${escapeHtml(mb.last_error || mb.last_sync_error || "")}</span>`;
+      tbody.innerHTML = (mb.register_mappings || []).map(r => `
+        <tr>
+          <td><strong>${r.sensor_code}</strong></td>
+          <td>FC0${r.function_code}</td>
+          <td>${r.register_address}</td>
+          <td>${r.register_count}</td>
+          <td>${r.data_type}</td>
+          <td>x${r.scale}${r.offset ? " + " + r.offset : ""}</td>
+          <td class="mono">${JSON.stringify(r.last_raw_registers)}</td>
+          <td><strong>${r.last_decoded_value !== null ? r.last_decoded_value : "--"}</strong> ${r.unit}</td>
+          <td style="color:#fca5a5">${r.last_error || ""}</td>
+        </tr>
+      `).join("");
+    }
+
+    async function saveModbusConfig() {
+      const devId = document.getElementById("deviceSelect").value;
+      if (!devId) return setBanner("Select a device first.");
+      try {
+        await api(`/api/v1/runtime/devices/${devId}/modbus`, {
+          method: "PUT",
+          body: JSON.stringify({
+            host: document.getElementById("mbHostInput").value.trim() || "127.0.0.1",
+            port: Number(document.getElementById("mbPortInput").value) || 1502,
+            unit_id: Number(document.getElementById("mbUnitInput").value) || 1,
+            poll_interval_sec: Number(document.getElementById("mbPollInput").value) || 5,
+            timeout_sec: Number(document.getElementById("mbTimeoutInput").value) || 3,
+            server_enabled: document.getElementById("mbServerEnabled").value === "true",
+            read_only: true,
+          }),
+        });
+        setBanner("Modbus TCP profile saved.");
+        await loadConnectionsAndInstances();
+      } catch (err) {
+        setBanner("Save Modbus failed: " + err.message);
+      }
+    }
+
+    async function pollModbusOnce() {
+      const devId = document.getElementById("deviceSelect").value;
+      if (!devId) return setBanner("Select a device first.");
+      try {
+        const res = await api(`/api/v1/runtime/devices/${devId}/modbus/poll-once`, { method: "POST" });
+        setBanner(`Modbus diagnostic poll: ${res.last_diagnostic_status || "DONE"} (reads=${res.read_count}, errors=${res.error_count}).`);
+        await loadConnectionsAndInstances();
+      } catch (err) {
+        setBanner("Modbus poll failed: " + err.message);
+      }
+    }
+
+    async function syncModbusProfile() {
+      const devId = document.getElementById("deviceSelect").value;
+      if (!devId) return setBanner("Select a device first.");
+      try {
+        const res = await api(`/api/v1/runtime/devices/${devId}/modbus/sync`, { method: "POST" });
+        setBanner(`Synced ${res.register_mappings.length} Modbus mapping(s) from PC1 (${res.sync_status}).`);
+        await loadConnectionsAndInstances();
+      } catch (err) {
+        setBanner("Modbus profile sync failed: " + err.message);
+        await loadConnectionsAndInstances();
+      }
+    }
+
+    async function controlDevice(action) {
+      const devId = document.getElementById("deviceSelect").value;
+      if (!devId) return;
+      try {
+        await api(`/api/v1/runtime/devices/${devId}/${action}`, { method: "POST" });
+        setBanner(`Action '${action}' executed.`);
+        await loadConnectionsAndInstances();
+      } catch (err) {
+        setBanner(`Action '${action}' failed: ` + err.message);
+      }
+    }
+
+    async function injectFault(active) {
+      const devId = document.getElementById("deviceSelect").value;
+      if (!devId) return;
+      try {
+        await api(`/api/v1/runtime/devices/${devId}/fault`, {
+          method: "POST",
+          body: JSON.stringify({ active, fault_type: "THERMAL_RUNAWAY" }),
+        });
+        setBanner(active ? "Fault injected." : "Fault cleared.");
+        await loadConnectionsAndInstances();
+      } catch (err) {
+        setBanner("Fault update failed: " + err.message);
+      }
+    }
+
+    async function saveConfig() {
+      const devId = document.getElementById("deviceSelect").value;
+      if (!devId) return;
+      const seedRaw = document.getElementById("seedInput").value.trim();
+      const body = {
+        northbound_protocol: document.getElementById("protocolSelect").value,
+        sampling_interval_sec: Number(document.getElementById("samplingInput").value),
+        outbox_max_size: Number(document.getElementById("outboxLimitInput").value),
+        seed: seedRaw === "" ? null : Number(seedRaw),
+        mqtt_broker_host: document.getElementById("mqttHostInput").value.trim() || null,
+        mqtt_broker_port: Number(document.getElementById("mqttPortInput").value) || 8883,
+        http_base_url: document.getElementById("httpBaseUrlInput").value.trim() || null,
+        ws_auth_mode: document.getElementById("wsAuthModeInput").value,
+        ws_url: document.getElementById("wsUrlInput").value.trim() || null,
+        ws_path: document.getElementById("wsPathInput").value.trim() || null,
+        coap_auth_mode: document.getElementById("coapAuthModeInput").value,
+        coap_host: document.getElementById("coapHostInput").value.trim() || null,
+        coap_port: Number(document.getElementById("coapPortInput").value) || null,
+        coap_path: document.getElementById("coapPathInput").value.trim() || null,
+      };
+      try {
+        await api(`/api/v1/runtime/devices/${devId}/config`, {
+          method: "PUT",
+          body: JSON.stringify(body),
+        });
+        setBanner("Protocol and runtime configuration saved.");
+        await loadConnectionsAndInstances();
+      } catch (err) {
+        setBanner("Save config failed: " + err.message);
+      }
+    }
+
+    async function saveCredentials() {
+      const devId = document.getElementById("deviceSelect").value;
+      const mqttPw = document.getElementById("mqttPassInput").value;
+      const apiKey = document.getElementById("apiKeyInput").value;
+      if (!devId || (!mqttPw && !apiKey)) return setBanner("Select a device and enter at least one credential.");
+      const body = {};
+      if (mqttPw) body.mqtt_password = mqttPw;
+      if (apiKey) body.device_api_key = apiKey;
+      try {
+        await api(`/api/v1/runtime/devices/${devId}/credentials`, {
+          method: "PUT",
+          body: JSON.stringify(body),
+        });
+        document.getElementById("mqttPassInput").value = "";
+        document.getElementById("apiKeyInput").value = "";
+        setBanner("Device credentials stored securely in OS keyring.");
+        await loadConnectionsAndInstances();
+      } catch (err) {
+        setBanner("Credential update failed: " + err.message);
+      }
+    }
+
+    toggleProtocolFields();
+    loadConnectionsAndInstances();
+    setInterval(loadConnectionsAndInstances, 2500);
+  </script>
+</body>
+</html>

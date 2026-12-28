@@ -1,0 +1,61 @@
+{
+  "code": "industrial_motor",
+  "name": "Virtual Industrial Motor",
+  "category": "industrial_machine",
+  "description": "Correlated industrial motor simulation tracking RPM, current, vibration, and bearing temperature",
+  "version": "1.0.0",
+  "default_gateway_type": "MQTT",
+  "default_source_protocol": "MQTT",
+  "components": [
+    {
+      "name": "VFD Drive Interface",
+      "component_type": "motor_drive",
+      "bus_type": "UART",
+      "bus_address": "drive_1",
+      "pin_config": { "max_rpm": 3000 }
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_code": "RPM",
+      "name": "Motor Speed",
+      "unit": "rpm",
+      "generator_mode": "physics",
+      "generator_config": { "target_rpm": 1500.0, "ramp_rate": 250.0 },
+      "sampling_interval_sec": 2.0
+    },
+    {
+      "sensor_code": "CURRENT",
+      "name": "Motor Current",
+      "unit": "amps",
+      "generator_mode": "correlated",
+      "generator_config": { "source_sensor": "RPM", "gain": 0.008, "idle": 0.4 },
+      "sampling_interval_sec": 2.0
+    },
+    {
+      "sensor_code": "BEARING_TEMP",
+      "name": "Bearing Temperature",
+      "unit": "celsius",
+      "generator_mode": "physics",
+      "generator_config": { "ambient": 25.0, "thermal_gain": 0.025 },
+      "sampling_interval_sec": 5.0
+    },
+    {
+      "sensor_code": "VIBRATION",
+      "name": "Shaft Vibration",
+      "unit": "mm/s",
+      "generator_mode": "correlated",
+      "generator_config": { "source_sensor": "RPM", "gain": 0.002, "noise": 0.15 },
+      "sampling_interval_sec": 2.0
+    }
+  ],
+  "actuators": [
+    {
+      "actuator_code": "MAIN_DRIVE",
+      "name": "Motor VFD Controller",
+      "actuator_type": "motor",
+      "initial_state": { "running": false, "rpm": 0, "target_rpm": 1500 },
+      "allowed_commands": ["START_MOTOR", "STOP_MOTOR", "SET_SPEED", "GET_STATUS", "RESET_FAULT"]
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+{
+  "code": "plc",
+  "name": "Virtual Industrial PLC",
+  "category": "industrial_controller",
+  "description": "Virtual Modbus TCP PLC with holding registers, input registers, and coils",
+  "version": "1.0.0",
+  "default_gateway_type": "MODBUS",
+  "default_source_protocol": "MODBUS",
+  "components": [
+    {
+      "name": "Modbus TCP Interface",
+      "component_type": "fieldbus_interface",
+      "bus_type": "ETHERNET",
+      "bus_address": "unit_id=1",
+      "pin_config": { "port": 5020, "holding_registers": 16, "coils": 8 }
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_code": "LINE_PRESSURE",
+      "name": "Line Pressure",
+      "unit": "bar",
+      "generator_mode": "sinusoidal",
+      "generator_config": { "base": 6.5, "amplitude": 0.8, "noise": 0.05, "register": 40001 },
+      "sampling_interval_sec": 2.0
+    },
+    {
+      "sensor_code": "FLOW_RATE",
+      "name": "Coolant Flow Rate",
+      "unit": "L/min",
+      "generator_mode": "ramp",
+      "generator_config": { "base": 25.0, "amplitude": 5.0, "register": 40002 },
+      "sampling_interval_sec": 2.0
+    }
+  ],
+  "actuators": [
+    {
+      "actuator_code": "COIL_VALVE_1",
+      "name": "Solenoid Valve Coil 1",
+      "actuator_type": "valve",
+      "initial_state": { "open": false, "coil_address": 0 },
+      "allowed_commands": ["RELAY_ON", "RELAY_OFF", "GET_STATUS", "RESET_FAULT"]
+    }
+  ]
+}

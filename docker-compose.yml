@@ -1,0 +1,16 @@
+services:
+  ves-backend:
+    build:
+      context: ./backend
+    ports:
+      - "127.0.0.1:8090:8090"
+    environment:
+      - VES_HOST=0.0.0.0
+      - VES_PORT=8090
+      - VES_DATABASE_URL=sqlite+aiosqlite:////app/data/ves.db
+    volumes:
+      - ./data:/app/data
+      - ./templates:/app/templates:ro
+      - ./scenarios:/app/scenarios
+      - ./certificates:/app/certificates:ro
+    restart: unless-stopped

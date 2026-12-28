@@ -1,0 +1,53 @@
+{
+  "code": "energy_meter",
+  "name": "Virtual Three-Phase Energy Meter",
+  "category": "metering",
+  "description": "Virtual industrial power meter reporting voltage, current, active power, frequency, and kWh",
+  "version": "1.0.0",
+  "default_gateway_type": "MODBUS",
+  "default_source_protocol": "MODBUS",
+  "components": [
+    {
+      "name": "Metering ASIC",
+      "component_type": "power_monitor",
+      "bus_type": "SPI",
+      "bus_address": "CS0",
+      "pin_config": { "nominal_voltage": 230.0, "nominal_freq": 50.0 }
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_code": "VOLTAGE",
+      "name": "Phase Voltage",
+      "unit": "V",
+      "generator_mode": "sinusoidal",
+      "generator_config": { "base": 230.0, "amplitude": 3.0, "noise": 0.3 },
+      "sampling_interval_sec": 5.0
+    },
+    {
+      "sensor_code": "CURRENT",
+      "name": "Load Current",
+      "unit": "A",
+      "generator_mode": "sinusoidal",
+      "generator_config": { "base": 12.5, "amplitude": 2.5, "noise": 0.2 },
+      "sampling_interval_sec": 5.0
+    },
+    {
+      "sensor_code": "POWER",
+      "name": "Active Power",
+      "unit": "kW",
+      "generator_mode": "correlated",
+      "generator_config": { "base": 2.85, "noise": 0.1 },
+      "sampling_interval_sec": 5.0
+    },
+    {
+      "sensor_code": "FREQUENCY",
+      "name": "Grid Frequency",
+      "unit": "Hz",
+      "generator_mode": "random",
+      "generator_config": { "base": 50.0, "noise": 0.03 },
+      "sampling_interval_sec": 10.0
+    }
+  ],
+  "actuators": []
+}

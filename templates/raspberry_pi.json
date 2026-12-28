@@ -1,0 +1,44 @@
+{
+  "code": "raspberry_pi",
+  "name": "Virtual Raspberry Pi 4",
+  "category": "embedded_linux",
+  "description": "Virtual Raspberry Pi gateway/node with CPU temperature, I2C bus, and USB mock",
+  "version": "1.0.0",
+  "default_gateway_type": "HTTP",
+  "default_source_protocol": "HTTP",
+  "components": [
+    {
+      "name": "I2C Bus 1",
+      "component_type": "bus_controller",
+      "bus_type": "I2C",
+      "bus_address": "0x76",
+      "pin_config": { "sda_pin": 2, "scl_pin": 3 }
+    },
+    {
+      "name": "USB Serial Port",
+      "component_type": "usb_interface",
+      "bus_type": "USB",
+      "bus_address": "/dev/ttyUSB0",
+      "pin_config": { "baud_rate": 115200 }
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_code": "CPU_TEMP",
+      "name": "CPU Temperature",
+      "unit": "celsius",
+      "generator_mode": "sinusoidal",
+      "generator_config": { "base": 48.0, "amplitude": 6.0, "noise": 0.5, "cycles": 2 },
+      "sampling_interval_sec": 5.0
+    },
+    {
+      "sensor_code": "PRESSURE",
+      "name": "Barometric Pressure",
+      "unit": "hPa",
+      "generator_mode": "random",
+      "generator_config": { "base": 1013.25, "noise": 1.2 },
+      "sampling_interval_sec": 10.0
+    }
+  ],
+  "actuators": []
+}

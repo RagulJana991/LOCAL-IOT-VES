@@ -1,0 +1,59 @@
+{
+  "code": "esp32",
+  "name": "Virtual ESP32 DevKit",
+  "category": "microcontroller",
+  "description": "Virtual ESP32 with temperature, humidity, GPIO relay, and ADC input",
+  "version": "1.0.0",
+  "default_gateway_type": "MQTT",
+  "default_source_protocol": "MQTT",
+  "components": [
+    {
+      "name": "DHT22 Environmental Sensor",
+      "component_type": "sensor_module",
+      "bus_type": "GPIO",
+      "bus_address": "GPIO4",
+      "pin_config": { "pin": 4, "mode": "INPUT" }
+    },
+    {
+      "name": "Relay Channel 1",
+      "component_type": "relay",
+      "bus_type": "GPIO",
+      "bus_address": "GPIO16",
+      "pin_config": { "pin": 16, "mode": "OUTPUT" }
+    },
+    {
+      "name": "Analog Voltage Channel",
+      "component_type": "adc_channel",
+      "bus_type": "ADC",
+      "bus_address": "ADC1_CH0",
+      "pin_config": { "pin": 36, "resolution_bits": 12 }
+    }
+  ],
+  "sensors": [
+    {
+      "sensor_code": "TEMP",
+      "name": "Ambient Temperature",
+      "unit": "celsius",
+      "generator_mode": "sinusoidal",
+      "generator_config": { "base": 28.0, "amplitude": 4.5, "noise": 0.4, "cycles": 2 },
+      "sampling_interval_sec": 5.0
+    },
+    {
+      "sensor_code": "HUMIDITY",
+      "name": "Relative Humidity",
+      "unit": "percent",
+      "generator_mode": "sinusoidal",
+      "generator_config": { "base": 55.0, "amplitude": 10.0, "noise": 1.0, "cycles": 1 },
+      "sampling_interval_sec": 5.0
+    }
+  ],
+  "actuators": [
+    {
+      "actuator_code": "RELAY_1",
+      "name": "GPIO Relay 1",
+      "actuator_type": "relay",
+      "initial_state": { "energized": false },
+      "allowed_commands": ["RELAY_ON", "RELAY_OFF", "GET_STATUS"]
+    }
+  ]
+}
